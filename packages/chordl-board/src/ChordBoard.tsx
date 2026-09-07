@@ -1,4 +1,4 @@
-import { Component, Fragment, useState, useEffect, useRef, useCallback } from "react";
+import { Component, Fragment, useState, useEffect, useRef, useCallback, useId } from "react";
 import type { CSSProperties, ReactNode, SVGProps } from "react";
 import { PianoChord, GuitarChordPanel, CardHeading, CardFooter, resolveUITheme } from "@pepperhorn/chordl-react";
 import type { InstrumentId, UIThemeMode } from "@pepperhorn/chordl-react";
@@ -188,7 +188,6 @@ const BOARD_STYLES = `
 .chordl-board-actions { transition: opacity 0.15s ease; opacity: 0; }
 .chordl-board-card:hover .chordl-board-actions,
 .chordl-board-card[data-selected="true"] .chordl-board-actions { opacity: 1; }
-
 /* ── Capture styling ──────────────────────────────────────────────────────
    A card is styled for two different jobs. Editing chrome — the selection
    ring, the edit ring, the drag glow, the pulse — exists to tell you what
@@ -519,6 +518,7 @@ export function ChordBoard({
   // so React re-renders with `draggable={true}` and the HTML5 drag actually fires.
   const [armedDragId, setArmedDragId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importInputId = useId();
 
   const safeMeta: BoardMeta = meta ?? {};
   const patchMeta = (patch: Partial<BoardMeta>) => onMetaChange?.(patch);
@@ -908,94 +908,126 @@ export function ChordBoard({
         </div>
       )}
 
-      {/* Settings + download toolbar */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <details style={{ flex: "1 1 auto", minWidth: 240 }}>
-          <summary style={{ cursor: "pointer", fontSize: "0.85rem", color: "var(--text-muted, #666)", padding: "4px 0", userSelect: "none" }}>
+      {/* Board settings stay visible; file/actions live on their own row. */}
+      <div className="chordl-board-controls" style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+        <section className="chordl-board-settings" aria-label="Board settings">
+          <h3 style={{ margin: "0 0 8px", fontSize: "0.85rem", fontWeight: 500, color: "var(--text-muted, #666)" }}>
             Board settings
-          </summary>
-          <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 12px", alignItems: "center", marginTop: 8, padding: 12, border: "1px solid var(--btn-border, #eee)", borderRadius: 8, background: "#fff" }}>
-            <label style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Title</label>
-            <input style={inputStyle} value={safeMeta.title ?? ""} onChange={(e) => patchMeta({ title: e.target.value })} placeholder="Optional board title" />
+          </h3>
+          <div className="chordl-board-settings-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 12px", padding: 12, border: "1px solid var(--btn-border, #eee)", borderRadius: 8, background: "#fff" }}>
+            <label className="chordl-board-setting-field" style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>
+              Title
+              <input style={inputStyle} value={safeMeta.title ?? ""} onChange={(e) => patchMeta({ title: e.target.value })} placeholder="Optional board title" />
+            </label>
 
-            <label style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Subtitle</label>
-            <input style={inputStyle} value={safeMeta.subtitle ?? ""} onChange={(e) => patchMeta({ subtitle: e.target.value })} placeholder="Optional subtitle" />
+            <label className="chordl-board-setting-field" style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>
+              Subtitle
+              <input style={inputStyle} value={safeMeta.subtitle ?? ""} onChange={(e) => patchMeta({ subtitle: e.target.value })} placeholder="Optional subtitle" />
+            </label>
 
-            <label style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Footer</label>
-            <input style={inputStyle} value={safeMeta.footer ?? ""} onChange={(e) => patchMeta({ footer: e.target.value })} placeholder="Optional footer text" />
+            <label className="chordl-board-setting-field" style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>
+              Footer
+              <input style={inputStyle} value={safeMeta.footer ?? ""} onChange={(e) => patchMeta({ footer: e.target.value })} placeholder="Optional footer text" />
+            </label>
 
-            <label style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Per row</label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {(["auto", 1, 2, 3, 4, 5, 6] as const).map((c) => {
-                const active = (safeMeta.columns ?? "auto") === c;
-                return (
-                  <button
-                    key={String(c)}
-                    type="button"
-                    onClick={() => patchMeta({ columns: c === "auto" ? "auto" : c })}
-                    style={{
-                      padding: "4px 10px",
-                      fontSize: "0.78rem",
-                      border: `1px solid ${active ? "rgba(56,189,248,0.6)" : "var(--btn-border, #ddd)"}`,
-                      borderRadius: 14,
-                      background: active ? "rgba(56,189,248,0.12)" : "#fff",
-                      color: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {c}
-                  </button>
-                );
-              })}
+            <div className="chordl-board-setting-field" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Per row</span>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {(["auto", 1, 2, 3, 4, 5, 6] as const).map((c) => {
+                  const active = (safeMeta.columns ?? "auto") === c;
+                  return (
+                    <button
+                      key={String(c)}
+                      type="button"
+                      onClick={() => patchMeta({ columns: c === "auto" ? "auto" : c })}
+                      style={{
+                        padding: "4px 10px",
+                        fontSize: "0.78rem",
+                        border: `1px solid ${active ? "rgba(56,189,248,0.6)" : "var(--btn-border, #ddd)"}`,
+                        borderRadius: 14,
+                        background: active ? "rgba(56,189,248,0.12)" : "#fff",
+                        color: "inherit",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </details>
+        </section>
 
-        <div className="chordl-board-toolbar" style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {onNew && (
-            <button
-              type="button"
-              className="chordl-board-new"
-              style={actionBtnStyle}
-              onClick={() => setConfirmNew(true)}
-              disabled={!!exporting || !hasBoard}
-              title={hasBoard ? "Start a new board" : "The board is already empty"}
+        <div className="chordl-board-toolbar" style={{ width: "100%", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div className="chordl-board-toolbar-primary" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {onNew && (
+              <button
+                type="button"
+                className="chordl-board-new"
+                style={actionBtnStyle}
+                onClick={() => setConfirmNew(true)}
+                disabled={!!exporting || !hasBoard}
+                title={hasBoard ? "Start a new board" : "The board is already empty"}
+              >
+                NEW
+              </button>
+            )}
+            {onAddTextCard && (
+              <button
+                type="button"
+                className="chordl-board-add-text"
+                style={actionBtnStyle}
+                onClick={onAddTextCard}
+                disabled={!!exporting}
+                title="Add a text card"
+              >
+                + Text
+              </button>
+            )}
+            <label
+              htmlFor={importInputId}
+              className="chordl-board-import"
+              aria-disabled={!!exporting}
+              tabIndex={exporting ? -1 : 0}
+              title="Import board from JSON"
+              onKeyDown={(e) => {
+                if (!exporting && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  handleImportClick();
+                }
+              }}
+              style={{
+                padding: "4px 6px", fontSize: "0.8rem", color: "var(--text-muted, #666)",
+                cursor: exporting ? "wait" : "pointer", opacity: exporting ? 0.6 : 1,
+              }}
             >
-              NEW
-            </button>
-          )}
-          {onAddTextCard && (
-            <button
-              type="button"
-              className="chordl-board-add-text"
-              style={actionBtnStyle}
-              onClick={onAddTextCard}
+              Import
+            </label>
+            <input
+              id={importInputId}
+              className="chordl-board-import-input"
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
               disabled={!!exporting}
-              title="Add a text card"
-            >
-              + Text
+              style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}
+              onChange={handleImportFile}
+            />
+          </div>
+
+          <div className="chordl-board-toolbar-export" style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto" }}>
+            <span className="chordl-board-export-label" style={{ fontSize: "0.8rem", color: "var(--text-muted, #666)" }}>Export:</span>
+            <button type="button" className="chordl-board-export-png" style={actionBtnStyle} onClick={handleDownloadPng} disabled={!!exporting} title="Download as PNG">
+              {exporting === "png" ? "…" : "PNG"}
             </button>
-          )}
-          <button type="button" className="chordl-board-export-png" style={actionBtnStyle} onClick={handleDownloadPng} disabled={!!exporting} title="Download as PNG">
-            {exporting === "png" ? "…" : "PNG"}
-          </button>
-          <button type="button" className="chordl-board-export-pdf" style={actionBtnStyle} onClick={handleDownloadPdf} disabled={!!exporting} title="Download as PDF">
-            {exporting === "pdf" ? "…" : "PDF"}
-          </button>
-          <button type="button" className="chordl-board-export-json" style={actionBtnStyle} onClick={handleExportJson} disabled={!!exporting} title="Export board as JSON">
-            JSON
-          </button>
-          <button type="button" className="chordl-board-import" style={actionBtnStyle} onClick={handleImportClick} disabled={!!exporting} title="Import board from JSON">
-            Import
-          </button>
-          <input
-            className="chordl-board-import-input"
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            style={{ display: "none" }}
-            onChange={handleImportFile}
-          />
+            <button type="button" className="chordl-board-export-pdf" style={actionBtnStyle} onClick={handleDownloadPdf} disabled={!!exporting} title="Download as PDF">
+              {exporting === "pdf" ? "…" : "PDF"}
+            </button>
+            <button type="button" className="chordl-board-export-json" style={actionBtnStyle} onClick={handleExportJson} disabled={!!exporting} title="Export board as JSON">
+              JSON
+            </button>
+          </div>
         </div>
       </div>
 

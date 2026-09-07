@@ -31,6 +31,33 @@ afterEach(() => vi.restoreAllMocks());
  * explicit.
  */
 describe("New board", () => {
+  it("keeps two-column board settings visible above the toolbar", () => {
+    const { container } = render(<ChordBoard items={items} onNew={() => {}} />);
+    const controls = container.querySelector(".chordl-board-controls")!;
+    const settings = controls.querySelector(".chordl-board-settings")!;
+    const grid = settings.querySelector<HTMLElement>(".chordl-board-settings-grid")!;
+    const toolbar = controls.querySelector(".chordl-board-toolbar")!;
+
+    expect(settings.closest("details")).toBeNull();
+    expect(grid.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
+    expect(grid.querySelectorAll(".chordl-board-setting-field")).toHaveLength(4);
+    expect(settings.nextElementSibling).toBe(toolbar);
+  });
+
+  it("separates board actions from the labelled export options", () => {
+    const { container } = render(
+      <ChordBoard items={items} onNew={() => {}} onAddTextCard={() => {}} />,
+    );
+    const primary = container.querySelector(".chordl-board-toolbar-primary")!;
+    const exports = container.querySelector(".chordl-board-toolbar-export")!;
+
+    expect(primary.querySelector(".chordl-board-new")).toBeTruthy();
+    expect(primary.querySelector(".chordl-board-add-text")).toBeTruthy();
+    expect(primary.querySelector("label.chordl-board-import")?.textContent).toBe("Import");
+    expect(exports.querySelector(".chordl-board-export-label")?.textContent).toBe("Export:");
+    expect(exports.querySelectorAll("button")).toHaveLength(3);
+  });
+
   it("offers the button in the toolbar beside the export controls", () => {
     const { container } = render(<ChordBoard items={items} onNew={() => {}} />);
     const btn = container.querySelector(".chordl-board-new");
