@@ -136,9 +136,8 @@ export function VoicingVariantToggle({
   );
   const visible = selection.indices;
 
-  const label = resolved?.parsed.chordName ?? chord;
   const filterNotice = selection.widenedFrom
-    ? `No ${selection.widenedFrom} voicing for ${label} — showing ${selection.level} instead.`
+    ? `No ${selection.widenedFrom} voicings, but you can try some of these more advanced spellings …`
     : null;
 
   // If we couldn't resolve or only have 1 variant, just render PianoChord
@@ -146,7 +145,6 @@ export function VoicingVariantToggle({
   // guaranteed non-null whenever `variants.length` is 1 (an empty `variants`
   // list, the `!resolved` case, always fails `selectVoicingsForExperience`'s
   // own `variants.length === 0` guard before setting `widenedFrom`), so
-  // `label` above is safe to use here too.
   if (!resolved || variants.length <= 1) {
     return (
       <div className="voicing-variant-toggle voicing-variant-toggle-single" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>

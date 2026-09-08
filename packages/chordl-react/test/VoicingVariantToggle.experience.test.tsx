@@ -44,7 +44,9 @@ describe("VoicingVariantToggle level filtering", () => {
 
   it("says so when the level had to widen", () => {
     render(<VoicingVariantToggle chord="C7#5#9" level="beginner" />);
-    expect(screen.getByText(/no beginner voicing/i)).toBeTruthy();
+    expect(screen.getByText(
+      "No beginner voicings, but you can try some of these more advanced spellings …",
+    )).toBeTruthy();
   });
 
   it("still shows a chord when no variant matches the rung", () => {
