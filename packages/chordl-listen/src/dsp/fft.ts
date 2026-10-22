@@ -1,6 +1,7 @@
 /**
- * Minimal iterative radix-2 complex FFT, used only by the offline accuracy
- * harness to stand in for the browser's AnalyserNode FFT.
+ * Minimal iterative radix-2 complex FFT (in place). Used by the PCM front-end
+ * (`analyzePcm`), the monophonic pitch estimator's autocorrelation, and the
+ * offline harness's stand-in for the browser's AnalyserNode FFT.
  */
 interface Plan {
   n: number;

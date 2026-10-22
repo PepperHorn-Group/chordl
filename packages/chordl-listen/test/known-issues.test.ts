@@ -89,6 +89,17 @@ describe("ChordStabilizer release (REVIEW C2)", () => {
     expect(s.update(cand("C", "")).changed).toBe(false);
   });
 
+  it("re-emits the held chord after restrike() (a legato re-strike with no silence)", () => {
+    const s = new ChordStabilizer({ confirmFrames: 2 });
+    const C = cand("C", "");
+    s.update(C);
+    expect(s.update(C).changed).toBe(true);
+    s.restrike();
+    s.update(C);
+    expect(s.update(C).changed).toBe(true);
+    expect(s.update(C).changed).toBe(false);
+  });
+
   it("reports the release once, on the frame the held chord is dropped", () => {
     const s = new ChordStabilizer({ confirmFrames: 1, releaseFrames: 4 });
     s.update(cand("C", ""));
@@ -119,12 +130,17 @@ describe("ChordStabilizer release (REVIEW C2)", () => {
 });
 
 describe("open-ended naming of pitch-set-ambiguous chords (REVIEW I1)", () => {
-  it.fails("Csus2 is named Csus2", () => {
+  it("Csus2 is named Csus2", () => {
     expect(top(0, [0, 2, 7])).toBe("Csus2");
   });
 
-  it("Csus2 is named Gsus4 today (sus4 precedes sus2 in CHORD_TEMPLATES)", () => {
-    expect(top(0, [0, 2, 7])).toBe("Gsus4");
+  it("with a known bass, ties go to the chord rooted on the bass (Gsus4 over G, C6 over C, Bdim7 over B)", () => {
+    const named = (root: number, offsets: number[], bass: number) =>
+      toChordSymbol(matchChord(chromaFor(root, offsets), 1, { bass })[0]);
+    expect(named(7, [0, 5, 7], 7)).toBe("Gsus4");
+    expect(named(0, [0, 4, 7, 9], 0)).toBe("C6");
+    expect(named(11, [0, 3, 6, 9], 11)).toBe("Bdim7");
+    expect(named(4, [0, 4, 8], 4)).toBe("Eaug");
   });
 
   it("C6 is named Am7, Cm6 is named Am7b5", () => {
@@ -132,7 +148,7 @@ describe("open-ended naming of pitch-set-ambiguous chords (REVIEW I1)", () => {
     expect(top(0, [0, 3, 7, 9])).toBe("Am7b5");
   });
 
-  it("symmetric chords take the lowest pitch-class index as root, not the played root", () => {
+  it("without a bass, symmetric chords take the lowest pitch-class index as root", () => {
     expect(top(11, [0, 3, 6, 9])).toBe("Ddim7"); // B dim7
     expect(top(4, [0, 4, 8])).toBe("Caug"); // E aug
     expect(top(8, [0, 4, 8])).toBe("Caug"); // Ab aug

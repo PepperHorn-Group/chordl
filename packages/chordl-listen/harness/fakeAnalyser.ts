@@ -12,7 +12,7 @@
  * https://webaudio.github.io/web-audio-api/#fft-windowing-and-smoothing-over-time
  * A full-scale sine therefore peaks at about -13.6 dB (0.42 / 2).
  */
-import { fft } from "./fft.js";
+import { fft } from "../src/dsp/fft.js";
 
 export class FakeAnalyser {
   fftSize = 2048;
@@ -28,6 +28,16 @@ export class FakeAnalyser {
   private im: Float64Array | null = null;
 
   constructor(private readonly signal: Float32Array) {}
+
+  /** Spec: the most recent fftSize time-domain samples. */
+  getFloatTimeDomainData(out: Float32Array): void {
+    const n = Math.min(out.length, this.fftSize);
+    const start = this.cursor - n;
+    for (let i = 0; i < n; i++) {
+      const idx = start + i;
+      out[i] = idx >= 0 && idx < this.signal.length ? this.signal[idx] : 0;
+    }
+  }
 
   get frequencyBinCount(): number {
     return this.fftSize / 2;

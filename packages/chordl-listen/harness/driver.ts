@@ -13,11 +13,13 @@ import { ChordListener } from "../src/detect/chordListener.js";
 import type { ChordListenerOptions } from "../src/detect/chordListener.js";
 import type { ChordCandidate } from "../src/detect/templateMatch.js";
 import { FakeAnalyser } from "./fakeAnalyser.js";
+import type { FrameAnalysis } from "../src/detect/frameAnalyzer.js";
 
 export interface FrameRecord {
   t: number; // seconds
   top: ChordCandidate | null;
   chroma: number[];
+  analysis?: FrameAnalysis;
 }
 
 export interface ChordEvent {
@@ -94,7 +96,7 @@ export async function runListener(
     confirmFrames: 3,
     minConfidence: 0.86, // what ListenOverlay / useFollowAlong pass
     ...listenerOpts,
-    onFrame: (top, chroma) => frames.push({ t: nowMs / 1000, top, chroma: chroma.slice() }),
+    onFrame: (top, chroma, analysis) => frames.push({ t: nowMs / 1000, top, chroma: chroma.slice(), analysis }),
     onChord: (chord) => events.push({ t: nowMs / 1000, chord }),
   });
   await listener.start();

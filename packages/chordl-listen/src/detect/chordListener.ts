@@ -22,8 +22,9 @@
  * Self-playback (REVIEW I7): frames are ignored while `suppressWhile()` is
  * true or `setPlaybackActive(true)` is set, plus `playbackTailMs`.
  */
-import { chromaFromSpectrum, spectrumLoudness } from "./chroma.js";
 import { matchChord } from "./templateMatch.js";
+import { FrameAnalyzer } from "./frameAnalyzer.js";
+import type { FrameAnalysis, FrameAnalyzerOptions } from "./frameAnalyzer.js";
 import type { ChordCandidate } from "./templateMatch.js";
 import { ChordStabilizer } from "./stabilizer.js";
 import type { StabilizerConfig } from "./stabilizer.js";
@@ -50,10 +51,25 @@ export interface ChordListenerOptions extends StabilizerConfig {
   suppressWhile?: () => boolean;
   /** Keep ignoring detection this long after the app's playback stops. Default 350 ms. */
   playbackTailMs?: number;
+  /**
+   * A frame only names a chord when the pitch detector hears at least this
+   * many distinct pitch classes (salience >= 0.2). Single notes, sung notes
+   * and dyads then stay silent instead of reading as triads (REVIEW I3).
+   * Default 3; 0 disables.
+   */
+  minPitchClasses?: number;
+  /** Re-emit the held chord when it is struck again (an onset), even without silence. Default true. */
+  reemitOnOnset?: boolean;
+  /** Advanced analysis options (peaks, tuning, pitch, onset). */
+  analysis?: Omit<FrameAnalyzerOptions, "silenceFloorDb">;
   /** Fired once each time a new stable chord is confirmed. */
   onChord?: (chord: ChordCandidate) => void;
-  /** Fired every analyzed frame with the raw top candidate (or null). For meters/debug. */
-  onFrame?: (candidate: ChordCandidate | null, chroma: number[]) => void;
+  /**
+   * Fired every analyzed frame with the raw top candidate (or null), the
+   * chroma, and the full frame analysis (notes heard, bass, tuning, onset).
+   * Feed `analysis` to an ExpectedChordDetector for expected-chord mode.
+   */
+  onFrame?: (candidate: ChordCandidate | null, chroma: number[], analysis: FrameAnalysis) => void;
   /** Fired once when the held chord is released after sustained silence. */
   onRelease?: () => void;
   /**
@@ -76,6 +92,10 @@ export class ChordListener {
     Pick<ChordListenerOptions, "onChord" | "onFrame" | "onError" | "onRelease" | "onStatus">;
   private readonly stabilizer: ChordStabilizer;
   private readonly gate: PlaybackGate;
+  private readonly analyzer: FrameAnalyzer;
+  private readonly minPitchClasses: number;
+  private readonly reemitOnOnset: boolean;
+  private timeDomain: Float32Array | null = null;
 
   private stream: MediaStream | null = null;
   private ctx: Ctx | null = null;
@@ -114,6 +134,9 @@ export class ChordListener {
     });
     this.now =
       typeof performance !== "undefined" ? () => performance.now() : () => Date.now();
+    this.minPitchClasses = options.minPitchClasses ?? 3;
+    this.reemitOnOnset = options.reemitOnOnset ?? true;
+    this.analyzer = new FrameAnalyzer({ ...options.analysis, silenceFloorDb: this.opts.silenceFloorDb });
     this.gate = new PlaybackGate({
       suppressWhile: options.suppressWhile,
       tailMs: options.playbackTailMs,
@@ -177,6 +200,8 @@ export class ChordListener {
       this.analyser.smoothingTimeConstant = this.opts.smoothingTimeConstant;
       source.connect(this.analyser);
       this.spectrum = new Float32Array(this.analyser.frequencyBinCount);
+      this.timeDomain = typeof this.analyser.getFloatTimeDomainData === "function" ? new Float32Array(this.opts.fftSize) : null;
+      this.analyzer.reset();
 
       this.watchTracks(stream);
       this.watchContext(ctx);
@@ -216,6 +241,7 @@ export class ChordListener {
     this.stream = null;
     this.analyser = null;
     this.spectrum = null;
+    this.timeDomain = null;
     if (this.ctx) {
       this.ctx.onstatechange = null;
       if (this.ctx.state !== "closed") {
@@ -300,21 +326,28 @@ export class ChordListener {
     if (!this.analyser || !this.spectrum) return;
     // getFloatFrequencyData signature varies across TS DOM lib versions.
     (this.analyser.getFloatFrequencyData as (a: Float32Array) => void)(this.spectrum);
-    const sampleRate = this.ctx?.sampleRate ?? 48000;
-    const fftSize = this.opts.fftSize;
+    if (this.timeDomain) (this.analyser.getFloatTimeDomainData as (a: Float32Array) => void)(this.timeDomain);
+    const analysis = this.analyzer.analyze({
+      spectrumDb: this.spectrum,
+      sampleRate: this.ctx?.sampleRate ?? 48000,
+      fftSize: this.opts.fftSize,
+      t: this.now(),
+      timeDomain: this.timeDomain ?? undefined,
+      suppressed: this.gate.suppressed(),
+    });
 
-    const suppressed = this.gate.suppressed();
-    const loud = spectrumLoudness(this.spectrum, sampleRate, fftSize);
     let top: ChordCandidate | null = null;
     let ranked: ChordCandidate[] = [];
-    let chroma: number[] = new Array(12).fill(0);
-    if (!suppressed && loud >= this.opts.silenceFloorDb) {
-      chroma = chromaFromSpectrum(this.spectrum, sampleRate, fftSize);
-      ranked = matchChord(chroma, 8);
-      top = ranked[0] ?? null;
+    if (!analysis.silent && !analysis.suppressed) {
+      const heard = new Set(analysis.pitches.notes.filter((n) => n.salience >= 0.2).map((n) => n.pc));
+      if (heard.size >= this.minPitchClasses) {
+        ranked = matchChord(analysis.chroma, 8, { bass: analysis.pitches.bass?.pc ?? null });
+        top = ranked[0] ?? null;
+      }
     }
 
-    this.opts.onFrame?.(top, chroma);
+    if (analysis.onset && this.reemitOnOnset) this.stabilizer.restrike();
+    this.opts.onFrame?.(top, analysis.chroma, analysis);
     const { stable, changed, released } = this.stabilizer.update(top, ranked);
     if (changed && stable) this.opts.onChord?.(stable);
     if (released) this.opts.onRelease?.();

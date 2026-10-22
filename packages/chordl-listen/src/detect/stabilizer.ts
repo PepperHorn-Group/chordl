@@ -63,6 +63,7 @@ export class ChordStabilizer {
   private pendingGap = 0;
   private quietRun = 0;
   private emitted: ChordCandidate | null = null;
+  private restruck = false;
 
   constructor(config: StabilizerConfig = {}) {
     this.confirmFrames = config.confirmFrames ?? 3;
@@ -87,6 +88,7 @@ export class ChordStabilizer {
       }
       if (this.emitted && this.quietRun >= this.releaseFrames) {
         this.emitted = null;
+        this.restruck = false;
         this.pendingKey = null;
         this.pendingCount = 0;
         return { stable: null, changed: false, released: true };
@@ -96,7 +98,7 @@ export class ChordStabilizer {
     this.quietRun = 0;
 
     const key = keyOf(candidate);
-    if (this.emitted && this.holds(candidate, key, alternatives)) {
+    if (this.emitted && !this.restruck && this.holds(candidate, key, alternatives)) {
       this.pendingKey = null;
       this.pendingCount = 0;
       this.pendingGap = 0;
@@ -113,6 +115,7 @@ export class ChordStabilizer {
 
     if (this.pendingCount >= this.confirmFrames) {
       this.emitted = candidate;
+      this.restruck = false;
       this.pendingKey = null;
       this.pendingCount = 0;
       return { stable: candidate, changed: true, released: false };
@@ -130,6 +133,18 @@ export class ChordStabilizer {
     return !!heldNow && candidate.confidence - heldNow.confidence <= this.holdMargin;
   }
 
+  /**
+   * A new onset was heard (the player struck again). The held chord stays on
+   * screen, but it no longer defends itself: if the same chord confirms again
+   * it is re-emitted (REVIEW C2: "play it again" on a legato re-strike).
+   */
+  restrike(): void {
+    if (this.emitted) this.restruck = true;
+    this.pendingKey = null;
+    this.pendingCount = 0;
+    this.pendingGap = 0;
+  }
+
   /** Current held chord without feeding a frame. */
   current(): ChordCandidate | null {
     return this.emitted;
@@ -142,5 +157,6 @@ export class ChordStabilizer {
     this.pendingGap = 0;
     this.quietRun = 0;
     this.emitted = null;
+    this.restruck = false;
   }
 }

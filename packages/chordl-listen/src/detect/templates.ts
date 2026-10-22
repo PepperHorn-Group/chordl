@@ -30,8 +30,10 @@ export const CHORD_TEMPLATES: ChordTemplate[] = [
   { quality: "min7", label: "minor 7th", offsets: [0, 3, 7, 10], symbolSuffix: "m7" },
   { quality: "dim", label: "diminished", offsets: [0, 3, 6], symbolSuffix: "dim" },
   { quality: "aug", label: "augmented", offsets: [0, 4, 8], symbolSuffix: "aug" },
-  { quality: "sus4", label: "sus4", offsets: [0, 5, 7], symbolSuffix: "sus4" },
+  // sus2 before sus4: C D G is far more often Csus2 than Gsus4 (REVIEW I1).
+  // With a detected bass, matchChord prefers the reading rooted on it anyway.
   { quality: "sus2", label: "sus2", offsets: [0, 2, 7], symbolSuffix: "sus2" },
+  { quality: "sus4", label: "sus4", offsets: [0, 5, 7], symbolSuffix: "sus4" },
   { quality: "min7b5", label: "half-diminished", offsets: [0, 3, 6, 10], symbolSuffix: "m7b5" },
   { quality: "dim7", label: "diminished 7th", offsets: [0, 3, 6, 9], symbolSuffix: "dim7" },
   { quality: "maj6", label: "6th", offsets: [0, 4, 7, 9], symbolSuffix: "6" },

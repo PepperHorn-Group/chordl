@@ -39,16 +39,29 @@ function cosine(a: number[], b: number[]): number {
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
 }
 
+export interface MatchOptions {
+  /**
+   * Detected bass pitch class. Pitch-class-identical readings (C6 / Am7,
+   * Csus2 / Gsus4, the 3 roots of an aug, the 4 of a dim7) tie exactly;
+   * with a bass the tie goes to the reading rooted on it.
+   */
+  bass?: number | null;
+}
+
+const TEMPLATE_VECTORS = CHORD_TEMPLATES.map((tpl) =>
+  Array.from({ length: 12 }, (_, root) => templateVector(tpl.offsets, root)));
+
 /**
  * Rank chord candidates for a chroma vector, best first.
  * @param chroma - 12-bin chroma (any non-negative scale; need not be normalized)
  * @param topN - how many candidates to return (default 3)
  */
-export function matchChord(chroma: number[], topN = 3): ChordCandidate[] {
+export function matchChord(chroma: number[], topN = 3, options: MatchOptions = {}): ChordCandidate[] {
+  const bass = options.bass ?? null;
   const candidates: Array<ChordCandidate & { _tpl: number }> = [];
   for (let root = 0; root < 12; root++) {
     CHORD_TEMPLATES.forEach((tpl, tplIndex) => {
-      const score = cosine(chroma, templateVector(tpl.offsets, root));
+      const score = cosine(chroma, TEMPLATE_VECTORS[tplIndex][root]);
       candidates.push({
         root,
         rootName: PITCH_CLASSES[root],
@@ -61,10 +74,15 @@ export function matchChord(chroma: number[], topN = 3): ChordCandidate[] {
       });
     });
   }
-  // Rank by confidence; on a tie prefer the simpler/more-common quality
-  // (earlier template). Many pitch-class sets are genuinely ambiguous — a rootless
-  // Am7 and C6 share all four notes — so this tiebreak picks the conventional
-  // reading (m7 over 6, m7b5 over m6) rather than an arbitrary root.
-  candidates.sort((a, b) => b.confidence - a.confidence || a._tpl - b._tpl || a.root - b.root);
+  // Rank by confidence. Many pitch-class sets are genuinely ambiguous: Am7 and
+  // C6 are the same four notes (root present in both). On an exact tie prefer
+  // the reading rooted on the detected bass, then the simpler / more common
+  // quality (earlier template: m7 over 6, m7b5 over m6, sus2 over sus4).
+  const onBass = (c: ChordCandidate) => (bass != null && c.root === bass ? 0 : 1);
+  candidates.sort((a, b) => {
+    const d = b.confidence - a.confidence;
+    if (Math.abs(d) > 1e-9) return d;
+    return onBass(a) - onBass(b) || a._tpl - b._tpl || a.root - b.root;
+  });
   return candidates.slice(0, topN).map(({ _tpl, ...c }) => c);
 }

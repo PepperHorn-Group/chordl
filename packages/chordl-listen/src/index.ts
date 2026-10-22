@@ -9,8 +9,22 @@
 export { CHORD_TEMPLATES, PITCH_CLASSES, templateVector } from "./detect/templates.js";
 export type { ChordTemplate } from "./detect/templates.js";
 export { matchChord } from "./detect/templateMatch.js";
+export type { MatchOptions } from "./detect/templateMatch.js";
 export type { ChordCandidate } from "./detect/templateMatch.js";
-export { chromaFromSpectrum, spectrumLoudness } from "./detect/chroma.js";
+export { chromaFromSpectrum, chromaFromPeaks, spectrumLoudness } from "./detect/chroma.js";
+export { pickPeaks, freqToMidi, midiToFreq } from "./detect/peaks.js";
+export type { SpectralPeak, PeakOptions } from "./detect/peaks.js";
+export { estimateTuningCents, TuningEstimator } from "./detect/tuning.js";
+export type { TuningEstimatorOptions } from "./detect/tuning.js";
+export { detectPitches } from "./detect/pitch.js";
+export type { PitchFrame, PitchNote, PitchOptions } from "./detect/pitch.js";
+export { mpmPitch } from "./detect/mono.js";
+export type { MonoPitch, MonoOptions } from "./detect/mono.js";
+export { fft } from "./dsp/fft.js";
+export { OnsetDetector } from "./detect/onset.js";
+export type { OnsetOptions, OnsetResult } from "./detect/onset.js";
+export { FrameAnalyzer } from "./detect/frameAnalyzer.js";
+export type { FrameAnalysis, FrameAnalyzerOptions, AnalyzeInput } from "./detect/frameAnalyzer.js";
 export type { ChromaOptions } from "./detect/chroma.js";
 export { ChordStabilizer } from "./detect/stabilizer.js";
 export type { StabilizerConfig, StabilizerResult } from "./detect/stabilizer.js";
@@ -33,3 +47,4 @@ export type { ChordQuality, ChordTone, ParsedChord, RootSpelling, SpellContext }
 // Follow (page turning — driven by FollowAlongOverlay in chordl-react)
 export { SequenceFollower, FOLLOW_ALONG_DEFAULTS } from "./follow/sequenceFollower.js";
 export type { ExpectedChord, FollowerConfig, FollowResult } from "./follow/types.js";
+
