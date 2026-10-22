@@ -327,6 +327,7 @@ export class ExpectedChordDetector {
   private runAgree = 0;
   private firstAt = new Map<number, number>();
   private pcRun = new Map<number, number>();
+  private stickyExtra = new Set<number>();
   private midiRun = new Map<number, number>();
   private lastResult: ExpectedChordResult | null = null;
 
@@ -376,6 +377,7 @@ export class ExpectedChordDetector {
     this.firstAt.clear();
     this.pcRun.clear();
     this.midiRun.clear();
+    this.stickyExtra.clear();
   }
 
   /** Mark the app's own playback active / stopped. */
@@ -564,9 +566,21 @@ export class ExpectedChordDetector {
     const meanReq = reqEv.reduce((x, y) => x + y, 0) / Math.max(1, reqEv.length);
     const extraRef = heardReq.length ? Math.max(Math.min(...heardReq), 0.5 * meanReq) : 0;
     const missing = T.required.filter((p) => !heardOk(p));
-    const extra = [...frames.keys()]
-      .filter((p) => !T.all.includes(p) && heardOk(p) && (sal.get(p) ?? 0) >= o.extraRatio * Math.max(extraRef, 1e-9))
-      .sort((x, y) => x - y);
+    // Once a wrong note has been established it stays wrong for the attempt,
+    // even as its evidence is diluted by the chord tones ringing on.
+    // Clear wrong notes (>= 3 frames, mean salience >= 0.3) stick; weaker ones
+    // (often an unexplained partial while a bass note resolves) count only
+    // while they qualify.
+    const current = [...frames.keys()].filter((p) =>
+      !T.all.includes(p) && heardOk(p) && (sal.get(p) ?? 0) >= o.extraRatio * Math.max(extraRef, 1e-9));
+    for (const p of current) {
+      const f = frames.get(p) ?? 0;
+      if (f >= 3 && (sal.get(p) ?? 0) / f >= 0.3) this.stickyExtra.add(p);
+    }
+    const extra = [...new Set([...current, ...this.stickyExtra])].sort((x, y) => x - y);
+    // A non-chord tone heard in this frame but not yet confirmed: wait a frame
+    // before matching (an added 7th often enters a frame after the triad).
+    const pendingExtra = !!a && [...a.pitches.notes].some((n) => n.salience >= o.minToneSalience && !T.all.includes(n.pc));
 
     // ---- bass over the window: lowest sustained note
     let bassMidi: number | null = null;
@@ -613,9 +627,7 @@ export class ExpectedChordDetector {
     }
 
     // ---- decision
-    const matchedNow = start != null && (
-      (pitchOk && (idOk || o.acceptPitchOnly))
-    );
+    const matchedNow = start != null && !pendingExtra && pitchOk && (idOk || o.acceptPitchOnly);
     if (matchedNow && this.matchedAt == null) this.matchedAt = t;
     const matched = this.matchedAt != null;
 

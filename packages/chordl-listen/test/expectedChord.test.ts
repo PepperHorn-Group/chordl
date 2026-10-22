@@ -124,6 +124,11 @@ describe("ExpectedChordDetector: rejects", () => {
     expect(last.extra).toEqual([11]);
   });
 
+  it("does not match C for a Cadd9 whose 9th decays (a wrong note stays wrong for the attempt)", () => {
+    const { matches } = run("C", signal(block([60, 64, 67, 74]), "piano", 2.4, 77));
+    expect(matches).toHaveLength(0);
+  });
+
   it("stays listening on room noise", () => {
     const x = new Float32Array(3 * SR);
     addNoise(x, -40, "pink", 5);
@@ -133,10 +138,17 @@ describe("ExpectedChordDetector: rejects", () => {
   });
 
   it("ignores the app's own playback (and its tail)", () => {
-    const x = signal(block([60, 64, 67]), "piano", 2);
-    const { matches, last } = run("C", x, {}, (d, t) => d.setPlaybackActive(t < 1500));
+    const x = signal(block([60, 64, 67]), "piano", 3.5);
+    const { matches, last } = run("C", x, {}, (d, t) => d.setPlaybackActive(t >= 300 && t < 1500));
     expect(matches).toHaveLength(0);
-    expect(last.suppressed || last.status !== "matched").toBe(true);
+    expect(last.status).toBe("listening");
+  });
+
+  it("still matches the learner playing after the app's playback ends", () => {
+    const notes = [...block([60, 64, 67]), ...block([60, 64, 67]).map((n) => ({ ...n, onset: 2.4 }))];
+    const { matches } = run("C", signal(notes, "piano", 4), {}, (d, t) => d.setPlaybackActive(t >= 300 && t < 1600));
+    expect(matches).toHaveLength(1);
+    expect(matches[0].t).toBeGreaterThan(2400);
   });
 });
 

@@ -3,6 +3,7 @@
  *
  *   pnpm --filter @pepperhorn/chordl-listen eval          (full grid, ~minutes)
  *   EVAL_QUICK=1 pnpm --filter @pepperhorn/chordl-listen eval
+ *   EVAL_ONLY=accuracy ...   (skip the expected-chord harness, expected.eval.ts)
  *
  * Synthesises chords, runs them through the real, unmodified ChordListener
  * (fake mic + spec-faithful AnalyserNode, see driver.ts), and prints:
@@ -306,6 +307,7 @@ function symbolPcs(sym: { root: number; symbolSuffix: string }): number[] {
 // ---------------------------------------------------------------- the run
 
 it("chordl-listen accuracy harness", async () => {
+  if (process.env.EVAL_ONLY && process.env.EVAL_ONLY !== "accuracy") return;
   const t0 = Date.now();
   const cases = buildCases();
   interface Res { c: Case; first: string | null; firstPcs: number[] | null; firstAt: number; correctAt: number;

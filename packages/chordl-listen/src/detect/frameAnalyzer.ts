@@ -65,7 +65,7 @@ export interface FrameAnalyzerOptions {
   onset?: OnsetOptions;
   /** MPM clarity needed to trust the single-note pitch. Default 0.85. */
   monoClarity?: number;
-  /** Frames after a global onset during which new notes may enter. Default 3. */
+  /** Frames after a global onset during which new notes may enter. Default 4 (the 8192 window needs ~170 ms to fill). */
   entryFrames?: number;
   /** A note may also enter when its fundamental rose this much since the last frame. Default 6 dB. */
   noteRiseDb?: number;
@@ -111,10 +111,21 @@ export class FrameAnalyzer {
       peaks: [] as SpectralPeak[], chroma: new Array(12).fill(0), pitches: EMPTY_PITCHES, rawPitches: EMPTY_PITCHES,
       onset: false, flux: 0, mono: null,
     };
-    if (input.suppressed || silent) {
+    if (silent) {
       this.onsets.update(spectrumDb, sampleRate, fftSize, true);
       this.tracked.clear();
       this.prevSpectrum = null;
+      return base;
+    }
+    if (input.suppressed) {
+      // Keep the onset detector's history running through the app's playback
+      // so its ringing tail is not an onset when suppression ends; no note
+      // may enter until a real onset.
+      this.onsets.update(spectrumDb, sampleRate, fftSize, false);
+      this.tracked.clear();
+      this.sinceOnset = Infinity;
+      if (!this.prevSpectrum || this.prevSpectrum.length !== spectrumDb.length) this.prevSpectrum = new Float32Array(spectrumDb.length);
+      this.prevSpectrum.set(spectrumDb);
       return base;
     }
     const { onset, flux } = this.onsets.update(spectrumDb, sampleRate, fftSize, false);
@@ -142,7 +153,7 @@ export class FrameAnalyzer {
   }
 
   private track(p: PitchFrame, onset: boolean, spectrumDb: Float32Array, sampleRate: number, fftSize: number): PitchFrame {
-    const entry = this.o.entryFrames ?? 3;
+    const entry = this.o.entryFrames ?? 4;
     const rise = this.o.noteRiseDb ?? 6;
     const hold = this.o.noteHoldFrames ?? 2;
     this.sinceOnset = onset ? 0 : this.sinceOnset + 1;
@@ -153,7 +164,9 @@ export class FrameAnalyzer {
     const seen = new Set<number>();
     for (const n of p.notes) {
       seen.add(n.midi);
-      let ok = this.tracked.has(n.midi) || open;
+      // Admitted: already tracked, near an onset, or an octave correction of a
+      // tracked note (a weak-fundamental bass resolves once the window fills).
+      let ok = this.tracked.has(n.midi) || open || this.tracked.has(n.midi + 12) || this.tracked.has(n.midi - 12);
       if (!ok && prev) {
         const bin = Math.round(n.freq / binHz);
         let before = -Infinity;

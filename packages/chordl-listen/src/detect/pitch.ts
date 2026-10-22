@@ -61,7 +61,7 @@ export interface PitchOptions {
   minRelSalience?: number;
   /** At most this many notes. Default 8. */
   maxNotes?: number;
-  /** Each iteration takes the lowest candidate within this ratio of the best salience. Default 0.5. */
+  /** Each iteration takes the lowest candidate within this ratio of the best salience. Default 0.25. */
   pickRatio?: number;
   /** A note on partial 3..8 of a lower note needs this fraction of that note's fundamental left. Default 0.5. */
   coincidentRatio?: number;
@@ -96,7 +96,7 @@ interface Match { h: number; idx: number }
 export function detectPitches(peaks: SpectralPeak[], options: PitchOptions = {}): PitchFrame {
   const {
     tuningCents = 0, minMidi = 28, maxMidi = 100, harmonics = 10,
-    minRelSalience = 0.1, maxNotes = 8, bassMinSalience = 0.2, pickRatio = 0.5, coincidentRatio = 0.5,
+    minRelSalience = 0.1, maxNotes = 8, bassMinSalience = 0.2, pickRatio = 0.25, coincidentRatio = 0.5,
   } = options;
   const pcSalience = new Array(12).fill(0);
   if (!peaks.length) return { notes: [], pcSalience, bass: null };
