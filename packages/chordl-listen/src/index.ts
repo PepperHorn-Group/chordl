@@ -48,3 +48,13 @@ export type { ChordQuality, ChordTone, ParsedChord, RootSpelling, SpellContext }
 export { SequenceFollower, FOLLOW_ALONG_DEFAULTS } from "./follow/sequenceFollower.js";
 export type { ExpectedChord, FollowerConfig, FollowResult } from "./follow/types.js";
 
+// Expected-chord mode (two-detector fusion; see DESIGN.md)
+export { ExpectedChordDetector, EXPECTED_CHORD_DEFAULTS } from "./expected/expectedChord.js";
+export type {
+  ExpectedChordSpec, ExpectedChordInput, ExpectedChordOptions, ExpectedChordResult, ExpectedStatus,
+  PlayMode, Agreement, HeardNote, HeardPitchClass, DetectedChord,
+} from "./expected/expectedChord.js";
+export { vocabulary, harmonicTemplate } from "./expected/vocabulary.js";
+export type { VocabEntry, VocabChord } from "./expected/vocabulary.js";
+export { PcmAnalyzer } from "./dsp/pcmAnalyzer.js";
+export type { PcmAnalyzerOptions, PcmFrame } from "./dsp/pcmAnalyzer.js";
