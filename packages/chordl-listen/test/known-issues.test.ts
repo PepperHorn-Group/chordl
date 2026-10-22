@@ -7,7 +7,7 @@
  * that is by design but surprising (symmetric chords, tie-breaks).
  */
 import { describe, it, expect } from "vitest";
-import { ChordStabilizer, SequenceFollower, matchChord, toChordSymbol } from "../src";
+import { ChordStabilizer, FOLLOW_ALONG_DEFAULTS, SequenceFollower, matchChord, toChordSymbol } from "../src";
 import type { ChordCandidate } from "../src";
 
 function chromaFor(root: number, offsets: number[]): number[] {
@@ -21,21 +21,36 @@ const cand = (rootName: string, symbolSuffix: string, root = 0): ChordCandidate 
 });
 
 describe("follow-along: stabilizer and follower double-gate (REVIEW C1)", () => {
-  it.fails("a held chord advances the follower with useFollowAlong's config", () => {
-    // useFollowAlong: ChordListener(confirmFrames 3) -> onChord -> SequenceFollower(confirmFrames 2).
-    // onChord fires once per *new* stable chord, so the follower's second
-    // agreeing "frame" never arrives while the chord is held.
-    const stab = new ChordStabilizer({ confirmFrames: 3, minConfidence: 0.86 });
-    const follower = new SequenceFollower({
-      sequence: [{ chord: "C", page: 1 }, { chord: "G7", page: 1 }, { chord: "F", page: 2 }],
-      confirmFrames: 2,
-    });
+  const sequence = [{ chord: "C", page: 1 }, { chord: "G7", page: 1 }, { chord: "F", page: 2 }];
+  const wire = () => {
+    const stab = new ChordStabilizer(FOLLOW_ALONG_DEFAULTS.listener);
+    const follower = new SequenceFollower({ sequence, ...FOLLOW_ALONG_DEFAULTS.follower });
     let advanced = false;
-    for (let i = 0; i < 30; i++) { // ~2 s of G7 at 66.7 ms/frame
-      const { stable, changed } = stab.update(cand("G", "7", 7));
+    const feed = (c: ChordCandidate | null) => {
+      const { stable, changed } = stab.update(c);
       if (changed && stable) advanced = follower.onChordDetected(toChordSymbol(stable)).advanced || advanced;
-    }
-    expect(advanced).toBe(true);
+    };
+    return { feed, advanced: () => advanced, follower };
+  };
+
+  it("a held chord advances the follower with useFollowAlong's config", () => {
+    // useFollowAlong: ChordListener -> onChord (already debounced) -> SequenceFollower.
+    const w = wire();
+    for (let i = 0; i < 30; i++) w.feed(cand("G", "7", 7)); // ~2 s of G7 at 66.7 ms/frame
+    expect(w.advanced()).toBe(true);
+  });
+
+  it("G7, a misread, then G7 again still advances", () => {
+    const w = wire();
+    for (let i = 0; i < 4; i++) w.feed(cand("G", "7", 7));
+    for (let i = 0; i < 4; i++) w.feed(cand("D", "m", 2));
+    for (let i = 0; i < 4; i++) w.feed(cand("G", "7", 7));
+    expect(w.follower.position).toBe(1);
+  });
+
+  it("matches enharmonic spellings by pitch class (Bb7 expected, A#7 detected)", () => {
+    const f = new SequenceFollower({ sequence: [{ chord: "F", page: 1 }, { chord: "Bb7", page: 1 }] });
+    expect(f.onChordDetected("A#7").advanced).toBe(true);
   });
 });
 

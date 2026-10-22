@@ -12,7 +12,7 @@
  * without real audio.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChordListener, SequenceFollower, toChordSymbol } from "@pepperhorn/chordl-listen";
+import { ChordListener, FOLLOW_ALONG_DEFAULTS, SequenceFollower, toChordSymbol } from "@pepperhorn/chordl-listen";
 import type { ChordCandidate } from "@pepperhorn/chordl-listen";
 import { pageCount, sequenceFromChords } from "./sequenceFromChords";
 
@@ -33,7 +33,11 @@ export interface UseFollowAlongOptions {
   active: boolean;
   /** Chords ahead of the cursor to search (default 3). */
   lookahead?: number;
-  /** Agreeing detections before advancing (default 2). */
+  /**
+   * Agreeing detections before advancing (default 1). The listener's onChord
+   * is already debounced and fires once per held chord, so 2 would never
+   * advance on a held chord (REVIEW C1).
+   */
   confirmFrames?: number;
   /** Inject a listener (tests); defaults to a real {@link ChordListener}. */
   createListener?: (
@@ -58,15 +62,15 @@ function defaultListener(
   onChord: (c: ChordCandidate) => void,
   onError: (e: Error) => void,
 ): FollowListener {
-  return new ChordListener({ confirmFrames: 3, minConfidence: 0.86, onChord, onError });
+  return new ChordListener({ ...FOLLOW_ALONG_DEFAULTS.listener, onChord, onError });
 }
 
 export function useFollowAlong({
   chords,
   perPage = 4,
   active,
-  lookahead = 3,
-  confirmFrames = 2,
+  lookahead = FOLLOW_ALONG_DEFAULTS.follower.lookahead,
+  confirmFrames = FOLLOW_ALONG_DEFAULTS.follower.confirmFrames,
   createListener = defaultListener,
 }: UseFollowAlongOptions): FollowAlongState {
   const sequence = useMemo(() => sequenceFromChords(chords, perPage), [chords, perPage]);

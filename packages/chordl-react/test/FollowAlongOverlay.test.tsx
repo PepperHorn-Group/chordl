@@ -54,8 +54,9 @@ describe("FollowAlongOverlay", () => {
 
     expect(getByTestId("follow-page-indicator").textContent).toContain("Page 1 of 3");
 
-    // Detect G7 (index 2, page 2). Default confirmFrames = 2 → two agreeing frames.
-    await act(async () => { fake.detect(cand("G", "7")); fake.detect(cand("G", "7")); });
+    // Detect G7 (index 2, page 2). A real listener fires onChord once per held
+    // chord, so one event must advance (REVIEW C1).
+    await act(async () => { fake.detect(cand("G", "7")); });
 
     expect(getByTestId("follow-page-indicator").textContent).toContain("Page 2 of 3");
     expect(page).toBe(2);
@@ -74,7 +75,7 @@ describe("FollowAlongOverlay", () => {
     await findByText("Follow along");
     await act(async () => { await Promise.resolve(); });
 
-    await act(async () => { fake.detect(cand("A", "b7")); fake.detect(cand("A", "b7")); });
+    await act(async () => { fake.detect(cand("A", "b7")); });
     expect(getByTestId("follow-page-indicator").textContent).toContain("Page 1 of 3");
   });
 

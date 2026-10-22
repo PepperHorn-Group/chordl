@@ -19,7 +19,13 @@ export type { ChordListenerOptions } from "./detect/chordListener.js";
 
 // Resolve
 export { toChordSymbol } from "./resolve/toChordSymbol.js";
+export type { ToChordSymbolOptions } from "./resolve/toChordSymbol.js";
+export {
+  CHORD_QUALITIES, parseChordSymbol, spellChord, spellPitchClass, spellInChord, pitchClassName,
+  noteNameToPitchClass, samePitchClassSet,
+} from "./resolve/chordSymbol.js";
+export type { ChordQuality, ChordTone, ParsedChord, RootSpelling, SpellContext } from "./resolve/chordSymbol.js";
 
 // Follow (page turning — driven by FollowAlongOverlay in chordl-react)
-export { SequenceFollower } from "./follow/sequenceFollower.js";
+export { SequenceFollower, FOLLOW_ALONG_DEFAULTS } from "./follow/sequenceFollower.js";
 export type { ExpectedChord, FollowerConfig, FollowResult } from "./follow/types.js";

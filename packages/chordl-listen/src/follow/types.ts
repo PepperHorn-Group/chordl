@@ -1,8 +1,7 @@
 /**
  * Types for forward-only score follow-along (page turning).
  *
- * This is the second, not-yet-wired consumer described in the design handover:
- * match a live-detected chord stream against a known expected sequence to drive
+ * Wired by chordl-react's `useFollowAlong` / `FollowAlongOverlay`: match a live-detected chord stream against a known expected sequence to drive
  * automatic page turns. It is sequence alignment, NOT beat tracking — no tempo,
  * no beat grid, just "which chord in the known list did we just play."
  */
@@ -20,7 +19,7 @@ export interface FollowerConfig {
   sequence: ExpectedChord[];
   /** Chords ahead of the cursor to search for a match (default 3). */
   lookahead?: number;
-  /** Consecutive agreeing detections before advancing (default 2). */
+  /** Consecutive agreeing detections before advancing (default 1: listener events are already debounced). */
   confirmFrames?: number;
 }
 

@@ -23,6 +23,8 @@ export interface ChordListenerOptions extends StabilizerConfig {
   onChord?: (chord: ChordCandidate) => void;
   /** Fired every analyzed frame with the raw top candidate (or null). For meters/debug. */
   onFrame?: (candidate: ChordCandidate | null, chroma: number[]) => void;
+  /** Fired once when the held chord is released after sustained silence. */
+  onRelease?: () => void;
   /** Fired if starting the microphone fails. */
   onError?: (err: Error) => void;
 }
@@ -30,8 +32,8 @@ export interface ChordListenerOptions extends StabilizerConfig {
 type TimeProvider = () => number;
 
 export class ChordListener {
-  private readonly opts: Required<Omit<ChordListenerOptions, "onChord" | "onFrame" | "onError" | "confirmFrames" | "minConfidence">> &
-    Pick<ChordListenerOptions, "onChord" | "onFrame" | "onError">;
+  private readonly opts: Required<Pick<ChordListenerOptions, "fftSize" | "silenceFloorDb" | "frameIntervalMs">> &
+    Pick<ChordListenerOptions, "onChord" | "onFrame" | "onError" | "onRelease">;
   private readonly stabilizer: ChordStabilizer;
 
   private stream: MediaStream | null = null;
@@ -56,10 +58,14 @@ export class ChordListener {
       onChord: options.onChord,
       onFrame: options.onFrame,
       onError: options.onError,
+      onRelease: options.onRelease,
     };
     this.stabilizer = new ChordStabilizer({
       confirmFrames: options.confirmFrames,
       minConfidence: options.minConfidence,
+      releaseFrames: options.releaseFrames,
+      holdMargin: options.holdMargin,
+      dropoutFrames: options.dropoutFrames,
     });
     this.now =
       typeof performance !== "undefined" ? () => performance.now() : () => Date.now();
@@ -158,14 +164,17 @@ export class ChordListener {
 
     const loud = spectrumLoudness(this.spectrum, sampleRate, fftSize);
     let top: ChordCandidate | null = null;
+    let ranked: ChordCandidate[] = [];
     let chroma: number[] = new Array(12).fill(0);
     if (loud >= this.opts.silenceFloorDb) {
       chroma = chromaFromSpectrum(this.spectrum, sampleRate, fftSize);
-      top = matchChord(chroma, 1)[0] ?? null;
+      ranked = matchChord(chroma, 8);
+      top = ranked[0] ?? null;
     }
 
     this.opts.onFrame?.(top, chroma);
-    const { stable, changed } = this.stabilizer.update(top);
+    const { stable, changed, released } = this.stabilizer.update(top, ranked);
     if (changed && stable) this.opts.onChord?.(stable);
+    if (released) this.opts.onRelease?.();
   }
 }

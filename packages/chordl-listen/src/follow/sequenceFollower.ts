@@ -1,4 +1,19 @@
 import type { ExpectedChord, FollowerConfig, FollowResult } from "./types.js";
+import { samePitchClassSet } from "../resolve/chordSymbol.js";
+
+/**
+ * The configuration `useFollowAlong` wires: the listener's stabiliser already
+ * debounces frames into one event per new chord, so the follower confirms on
+ * the first matching event (REVIEW C1: a second gate never fires on a held chord).
+ */
+export const FOLLOW_ALONG_DEFAULTS = {
+  listener: { confirmFrames: 3, minConfidence: 0.86 },
+  follower: { confirmFrames: 1, lookahead: 3 },
+} as const;
+
+function sameChord(expected: string, detected: string): boolean {
+  return expected !== "" && (expected === detected || samePitchClassSet(expected, detected));
+}
 
 /**
  * Forward-only sequence follower for automatic page turning.
@@ -8,7 +23,10 @@ import type { ExpectedChord, FollowerConfig, FollowResult } from "./types.js";
  *   passing tone — we only look at the current position plus a few chords ahead.
  * - **No match in the window is not an error** — the cursor just stays put; a
  *   spurious detection is ignored rather than treated as a fault.
- * - **`confirmFrames` gate** prevents one glitchy detection from turning a page.
+ * - **`confirmFrames` gate** (default 1) counts *detections*. Feed it the
+ *   listener's debounced `onChord` events with the default; raise it only when
+ *   feeding raw per-frame candidates.
+ * - Chords match by pitch-class set, so Bb7 matches a detected A#7.
  * - **A page is emitted only when the cursor crosses a page boundary**, since the
  *   viewer only cares about page changes, not every chord match.
  *
@@ -27,11 +45,11 @@ export class SequenceFollower {
   }
 
   onChordDetected(chord: string): FollowResult {
-    const { sequence, lookahead = 3, confirmFrames = 2 } = this.config;
+    const { sequence, lookahead = 3, confirmFrames = 1 } = this.config;
 
     // Search the current position plus a small forward window.
     const window = sequence.slice(this.cursor, this.cursor + 1 + lookahead);
-    const matchOffset = window.findIndex((e) => e.chord === chord);
+    const matchOffset = window.findIndex((e) => sameChord(e.chord, chord));
 
     if (matchOffset <= 0) {
       // No match, or it matches the current position — no advance.
