@@ -40,7 +40,7 @@ describe("follow-along: stabilizer and follower double-gate (REVIEW C1)", () => 
 });
 
 describe("ChordStabilizer release (REVIEW C2)", () => {
-  it.fails("re-emits a chord that is struck again after silence", () => {
+  it("re-emits a chord that is struck again after silence", () => {
     const s = new ChordStabilizer({ confirmFrames: 3 });
     const C = cand("C", "");
     for (let i = 0; i < 3; i++) s.update(C);
@@ -50,19 +50,56 @@ describe("ChordStabilizer release (REVIEW C2)", () => {
     expect(again).toBe(true);
   });
 
-  it.fails("forgets the held chord after sustained silence", () => {
+  it("forgets the held chord after sustained silence", () => {
     const s = new ChordStabilizer({ confirmFrames: 3 });
     for (let i = 0; i < 3; i++) s.update(cand("C", ""));
     for (let i = 0; i < 60; i++) s.update(null); // 4 s
     expect(s.current()).toBeNull();
   });
 
-  it("one low-confidence frame restarts the confirmation run (no hysteresis)", () => {
+  it("tolerates one low-confidence frame inside a confirmation run (REVIEW I8)", () => {
     const s = new ChordStabilizer({ confirmFrames: 3 });
     s.update(cand("C", ""));
     s.update(cand("C", ""));
     s.update(null);
+    expect(s.update(cand("C", "")).changed).toBe(true);
+  });
+
+  it("two low-confidence frames still restart the run", () => {
+    const s = new ChordStabilizer({ confirmFrames: 3 });
+    s.update(cand("C", ""));
+    s.update(cand("C", ""));
+    s.update(null);
+    s.update(null);
     expect(s.update(cand("C", "")).changed).toBe(false);
+  });
+
+  it("reports the release once, on the frame the held chord is dropped", () => {
+    const s = new ChordStabilizer({ confirmFrames: 1, releaseFrames: 4 });
+    s.update(cand("C", ""));
+    const rel = [0, 1, 2, 3, 4, 5].map(() => s.update(null).released);
+    expect(rel).toEqual([false, false, false, true, false, false]);
+  });
+
+  it("holds G7 when its 7th decays and the frame reads G (subset hold, REVIEW I8)", () => {
+    const s = new ChordStabilizer({ confirmFrames: 2 });
+    const g7: ChordCandidate = { ...cand("G", "7", 7), pitchClasses: [7, 11, 2, 5] };
+    const g: ChordCandidate = { ...cand("G", "", 7), pitchClasses: [7, 11, 2] };
+    s.update(g7);
+    expect(s.update(g7).changed).toBe(true);
+    for (let i = 0; i < 5; i++) expect(s.update(g).changed).toBe(false);
+    expect(s.current()?.symbolSuffix).toBe("7");
+  });
+
+  it("a challenger within holdMargin of the held chord does not take over", () => {
+    const s = new ChordStabilizer({ confirmFrames: 2, holdMargin: 0.03 });
+    const c = { ...cand("C", ""), confidence: 0.95 };
+    s.update(c);
+    s.update(c);
+    const am = { ...cand("A", "m", 9), confidence: 0.96 };
+    const heldAlt = { ...c, confidence: 0.94 };
+    for (let i = 0; i < 4; i++) expect(s.update(am, [am, heldAlt]).changed).toBe(false);
+    expect(s.current()?.rootName).toBe("C");
   });
 });
 

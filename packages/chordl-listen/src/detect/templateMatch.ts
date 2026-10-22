@@ -22,6 +22,8 @@ export interface ChordCandidate {
   symbolSuffix: string;
   /** Cosine similarity in [0, 1]. */
   confidence: number;
+  /** The chord's pitch classes (0..11), root first. */
+  pitchClasses?: number[];
 }
 
 function cosine(a: number[], b: number[]): number {
@@ -54,6 +56,7 @@ export function matchChord(chroma: number[], topN = 3): ChordCandidate[] {
         label: tpl.label,
         symbolSuffix: tpl.symbolSuffix,
         confidence: score,
+        pitchClasses: tpl.offsets.map((o) => (root + o) % 12),
         _tpl: tplIndex,
       });
     });
