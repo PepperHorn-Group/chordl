@@ -1,0 +1,84 @@
+/**
+ * End-to-end smoke tests: synthetic audio through the real ChordListener via
+ * the harness's spec-faithful fake AnalyserNode (harness/driver.ts).
+ */
+import { describe, it, expect } from "vitest";
+import { FakeAnalyser } from "../harness/fakeAnalyser";
+import { runListener } from "../harness/driver";
+import { addNoise, normalise, renderNotes } from "../harness/synth";
+import type { Timbre } from "../harness/synth";
+import { chromaFromSpectrum, toChordSymbol } from "../src";
+
+const SR = 48000;
+
+function tone(notes: number[], timbre: Timbre, seed = 1): Float32Array {
+  const x = renderNotes(notes.map((midi) => ({ midi, onset: 0.4 })), { sampleRate: SR, duration: 2, timbre, seed });
+  normalise(x, -24, Math.round(0.4 * SR));
+  addNoise(x, -75, "white", seed + 1);
+  addNoise(x, -54, "pink", seed + 2);
+  return x;
+}
+
+describe("FakeAnalyser mirrors the Web Audio spec", () => {
+  it("a full-scale sine peaks at 20*log10(0.42/2) ≈ -13.6 dB (Blackman, 1/N)", () => {
+    const n = 8192;
+    const f = (100 * SR) / n; // exactly on bin 100
+    const x = new Float32Array(n);
+    for (let i = 0; i < n; i++) x[i] = Math.sin((2 * Math.PI * f * i) / SR);
+    const a = new FakeAnalyser(x);
+    a.fftSize = n;
+    a.smoothingTimeConstant = 0;
+    a.cursor = n;
+    const out = new Float32Array(n / 2);
+    a.getFloatFrequencyData(out);
+    expect(out[100]).toBeCloseTo(20 * Math.log10(0.21), 1);
+  });
+
+  it("low notes leak across pitch classes: a pure A2 (110 Hz) sine puts >15% of chroma outside A", () => {
+    // 8192-pt Blackman main lobe is ±3 bins (±17.6 Hz at 48 kHz); a semitone at 110 Hz is 6.5 Hz.
+    const n = 8192;
+    const x = new Float32Array(n);
+    for (let i = 0; i < n; i++) x[i] = 0.1 * Math.sin((2 * Math.PI * 110 * i) / SR);
+    const a = new FakeAnalyser(x);
+    a.fftSize = n;
+    a.smoothingTimeConstant = 0;
+    a.cursor = n;
+    const out = new Float32Array(n / 2);
+    a.getFloatFrequencyData(out);
+    const c = chromaFromSpectrum(out, SR, n);
+    const total = c.reduce((s, v) => s + v, 0);
+    expect(c.indexOf(1)).toBe(9);
+    expect((total - c[9]) / total).toBeGreaterThan(0.15);
+  });
+});
+
+describe("ChordListener end-to-end on synthetic audio", () => {
+  it("names a mid-register piano C major", async () => {
+    const { events } = await runListener(tone([60, 64, 67], "piano"), SR);
+    expect(events.map((e) => toChordSymbol(e.chord))).toContain("C");
+  });
+
+  it("names a guitar-voiced G7 within 500 ms", async () => {
+    const { events } = await runListener(tone([43, 47, 50, 55, 59, 65], "guitar"), SR);
+    const g7 = events.find((e) => toChordSymbol(e.chord) === "G7");
+    expect(g7).toBeDefined();
+    expect(g7!.t - 0.4).toBeLessThan(0.5);
+  });
+
+  it("stays silent on room noise", async () => {
+    const x = new Float32Array(5 * SR);
+    addNoise(x, -40, "pink", 9);
+    const { events } = await runListener(x, SR);
+    expect(events).toHaveLength(0);
+  });
+
+  it.fails("does not report a chord for a single sung note (harmonics 3 and 5 read as a major triad) — REVIEW I3", async () => {
+    const { events } = await runListener(tone([50], "voice"), SR);
+    expect(events).toHaveLength(0);
+  });
+
+  it.fails("does not report a full triad for a two-note dyad (C+E) — REVIEW I3", async () => {
+    const { events } = await runListener(tone([60, 64], "piano"), SR);
+    expect(events.map((e) => toChordSymbol(e.chord))).not.toContain("C");
+  });
+});

@@ -25,7 +25,8 @@
     "build": "tsc",
     "lint": "tsc --noEmit",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "eval": "vitest run --config harness/vitest.config.ts"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
