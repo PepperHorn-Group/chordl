@@ -389,7 +389,8 @@ it("expected-chord mode harness", () => {
     const slim = { ...x, confidence: Number(x.confidence.toFixed(3)), chordId: { ...x.chordId, margin: Number(x.chordId.margin.toFixed(3)), score: Number(x.chordId.score.toFixed(3)) } };
     log(`### Sample result: ${name} (expected ${JSON.stringify(r.c.expected)})`);
     log("```json");
-    log(JSON.stringify(slim, null, 1));
+    // one top-level key per line, values compact
+    log("{\n" + Object.entries(slim).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}");
     log("```");
     log();
   };

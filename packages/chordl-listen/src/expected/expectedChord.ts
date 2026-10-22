@@ -115,7 +115,11 @@ export interface ExpectedChordResult {
   confidence: number;
   /** How it was played (argmax of `style`, refined: broken vs single-notes, mixed in between). Null before any chord tone. */
   mode: PlayMode | null;
-  /** 0..100 each, summing to 100: played all at once vs broken / one at a time. */
+  /**
+   * 0..100 each, summing to 100 (both 0 before anything is heard): the share
+   * of heard tones that started within blockSpreadMs of the first one. One
+   * tone so far reads as broken.
+   */
   style: { block: number; broken: number };
   /** Notes heard in this frame. */
   notes: HeardNote[];
@@ -603,19 +607,19 @@ export class ExpectedChordDetector {
     const pitchOk = pitchOkWindow || pitchOkBlock;
     const agreement: Agreement = pitchOk && idOk ? "agree" : pitchOk ? "pitch-only" : idOk ? "id-only" : "disagree";
 
-    // ---- style: struck together vs broken
-    const reqFirst = T.required.map((p) => this.firstAt.get(p)).filter((x): x is number => x != null);
+    // ---- style: struck together vs broken, over every confirmed tone heard
+    // (chord tones and wrong notes alike: an Am played for C is still a block)
+    const firsts = [...this.firstAt.values()];
     let blockFrac = 0;
-    if (reqFirst.length) {
-      const t0 = Math.min(...reqFirst);
-      blockFrac = reqFirst.filter((x) => x - t0 <= o.blockSpreadMs).length / T.required.length;
-      if (reqFirst.length < T.required.length) blockFrac *= reqFirst.length / T.required.length;
+    if (firsts.length >= 2) {
+      const t0 = Math.min(...firsts);
+      blockFrac = firsts.filter((x) => x - t0 <= o.blockSpreadMs).length / firsts.length;
+    } else if (firsts.length === 1) {
+      blockFrac = T.required.length <= 1 ? 1 : 0;
     }
-    const tonesHeard = reqFirst.length;
-    const style = { block: pct(blockFrac), broken: 100 - pct(blockFrac) };
-    if (!tonesHeard) { style.block = 0; style.broken = 0; }
+    const style = firsts.length ? { block: pct(blockFrac), broken: 100 - pct(blockFrac) } : { block: 0, broken: 0 };
     let mode: PlayMode | null = null;
-    if (tonesHeard) {
+    if (firsts.length) {
       if (style.block >= 60) mode = "block";
       else if (style.block > 40) mode = "mixed";
       else {

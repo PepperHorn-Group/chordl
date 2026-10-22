@@ -1,5 +1,27 @@
 # chordl-listen review (2026-10-22)
 
+> **Status (2026-10-23): the findings below are addressed** on
+> `review/chordl-listen`. All 9 `it.fails` are now passing `it` tests. What
+> changed, by finding:
+>
+> | finding | fix | pinned by |
+> |---|---|---|
+> | C1 follow-along double gate | `FOLLOW_ALONG_DEFAULTS` (follower `confirmFrames` 1, default 1); the follower matches by pitch-class set | `known-issues.test.ts`, `FollowAlongOverlay.test.tsx` |
+> | C2 stabiliser never releases | `releaseFrames` (6) + `onRelease`; `restrike()` on a new onset re-emits a chord struck again legato | `known-issues.test.ts`, `pipeline.test.ts` |
+> | C3 open-ended is the wrong tool | expected-chord mode, `ExpectedChordDetector` + `useExpectedChord` (see DESIGN.md) | `expectedChord.test.ts`, `useExpectedChord.test.tsx` |
+> | I1 naming ties | sus2 before sus4; exact ties go to the reading rooted on the detected bass (C6, Gsus4, Bdim7, Eaug); `CHORD_QUALITIES` covers the catalogue for expected mode | `known-issues.test.ts`, `pipeline.test.ts` |
+> | I2 sharp-only roots | `parseChordSymbol` / `spellChord` / `spellPitchClass`; `toChordSymbol(c, { spelling: "pop" })`, used by ListenOverlay | `chordSymbol.test.ts` |
+> | I3 harmonics as chord tones | multi-pitch detection with harmonic suppression and onset-gated note tracking; the listener needs ≥ 3 heard pitch classes | `pitch.test.ts`, `pipeline.test.ts` |
+> | I4 tuning | `TuningEstimator` (circular mean of peak deviations) shifts the semitone grid | `pitch.test.ts`, `pipeline.test.ts` |
+> | I5 low register | interpolated peak picking instead of the bin fold; sub-octave preference for weak-fundamental bass | `pitch.test.ts` |
+> | I6 lifecycle | `unlock()`, non-blocking resume + `onStatus("suspended")` + `audio-suspended` after `resumeTimeoutMs`, `track-ended`, `interrupted`, caught `close()`, typed `ListenError` codes | `listener-lifecycle.test.ts` |
+> | I7 self-playback | `PlaybackGate`, `suppressWhile`, `setPlaybackActive`, 350 ms tail; ringing after playback cannot start an attempt | `listener-lifecycle.test.ts`, `expectedChord.test.ts` |
+> | I8 hysteresis | `holdMargin`, subset hold, `dropoutFrames` | `known-issues.test.ts` |
+> | Minor | README rewritten (follow-along is wired; options, `onFrame`, errors; `silenceFloorDb` units); `smoothingTimeConstant` exposed; templates precomputed | |
+>
+> Open-ended and expected-mode numbers before/after are in DESIGN.md
+> ("Evaluation"). The original review follows unchanged.
+
 Scope: every file in `packages/chordl-listen` and its consumers in chordl-react
 (`ListenOverlay`, `FollowAlongOverlay`, `useFollowAlong`, `sequenceFromChords`).
 The question behind it: is this ready to unlock chord-pathway steps on
@@ -253,6 +275,9 @@ events.** `stabilizer.ts:54-66`.
   (see Mic UX).
 
 ## Expected-chord mode (recommended for unlocks)
+
+> Superseded by the shipped design in DESIGN.md (two-detector fusion). The
+> rule below survives as the chord-ID half and as a "before" column.
 
 Don't identify the chord; ask **"is the step's chord being played?"** Score
 each frame's chroma against the target's pitch-class set, which comes from
