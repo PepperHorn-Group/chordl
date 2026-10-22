@@ -18,6 +18,8 @@ export { FollowAlongOverlay } from "./components/FollowAlongOverlay";
 export type { FollowAlongOverlayProps } from "./components/FollowAlongOverlay";
 export { useFollowAlong } from "./follow/useFollowAlong";
 export type { UseFollowAlongOptions, FollowAlongState, FollowStatus, FollowListener } from "./follow/useFollowAlong";
+export { useExpectedChord } from "./follow/useExpectedChord";
+export type { UseExpectedChordOptions, ExpectedChordState, ExpectedChordMicStatus, ExpectedChordListener } from "./follow/useExpectedChord";
 export { sequenceFromChords, normalizeToDetectorSymbol, pageCount } from "./follow/sequenceFromChords";
 export { GuitarChord } from "./components/GuitarChord";
 export { renderMeiToSvg, getVerovioToolkit, prefetchVerovio, prefetchVerovioWhenIdle, isVerovioReady } from "./verovio";
