@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChordListener, FOLLOW_ALONG_DEFAULTS, SequenceFollower, toChordSymbol } from "@pepperhorn/chordl-listen";
 import type { ChordCandidate } from "@pepperhorn/chordl-listen";
 import { pageCount, sequenceFromChords } from "./sequenceFromChords";
+import { isPermissionDenied } from "./isPermissionDenied";
 
 export type FollowStatus = "idle" | "listening" | "denied" | "error";
 
@@ -109,7 +110,7 @@ export function useFollowAlong({
       },
       (err) => {
         if (cancelled) return;
-        const denied = /denied|not allowed|permission/i.test(err.message);
+        const denied = isPermissionDenied(err);
         setStatus(denied ? "denied" : "error");
         setErrorMsg(err.message);
       },

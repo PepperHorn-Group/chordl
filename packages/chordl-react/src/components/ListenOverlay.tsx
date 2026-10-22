@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { ChordListener, toChordSymbol } from "@pepperhorn/chordl-listen";
+import { isPermissionDenied } from "../follow/isPermissionDenied";
 import type { ChordCandidate } from "@pepperhorn/chordl-listen";
 import type { UIThemeMode } from "../config";
 import { PianoChord } from "./PianoChord";
@@ -50,7 +51,7 @@ export function ListenOverlay({ open, onClose, onSaveChord, onAddChords, uiTheme
   const handleChord = useCallback((chord: ChordCandidate) => {
     setCurrent(chord);
     if (recordingRef.current) {
-      const sym = toChordSymbol(chord);
+      const sym = toChordSymbol(chord, { spelling: "pop" });
       if (!recordedRef.current.has(sym)) {
         recordedRef.current.add(sym);
         setRecorded([...recordedRef.current]);
@@ -68,7 +69,7 @@ export function ListenOverlay({ open, onClose, onSaveChord, onAddChords, uiTheme
       onChord: handleChord,
       onError: (err) => {
         if (cancelled) return;
-        const denied = /denied|not allowed|permission/i.test(err.message);
+        const denied = isPermissionDenied(err);
         setStatus(denied ? "denied" : "error");
         setErrorMsg(err.message);
       },
@@ -98,7 +99,7 @@ export function ListenOverlay({ open, onClose, onSaveChord, onAddChords, uiTheme
     setRecording(true);
     // Seed with the currently-held chord so it isn't missed.
     if (current) {
-      const sym = toChordSymbol(current);
+      const sym = toChordSymbol(current, { spelling: "pop" });
       recordedRef.current.add(sym);
       setRecorded([sym]);
     }
@@ -112,7 +113,7 @@ export function ListenOverlay({ open, onClose, onSaveChord, onAddChords, uiTheme
 
   if (!open) return null;
 
-  const currentSymbol = current ? toChordSymbol(current) : null;
+  const currentSymbol = current ? toChordSymbol(current, { spelling: "pop" }) : null;
   const remaining = Math.max(0, MAX_RECORD_MS - elapsed);
 
   return (

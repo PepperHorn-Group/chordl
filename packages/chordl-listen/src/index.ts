@@ -15,7 +15,11 @@ export type { ChromaOptions } from "./detect/chroma.js";
 export { ChordStabilizer } from "./detect/stabilizer.js";
 export type { StabilizerConfig, StabilizerResult } from "./detect/stabilizer.js";
 export { ChordListener } from "./detect/chordListener.js";
-export type { ChordListenerOptions } from "./detect/chordListener.js";
+export type { ChordListenerOptions, ListenerStatus } from "./detect/chordListener.js";
+export { ListenError, classifyMicError } from "./detect/errors.js";
+export type { ListenErrorCode } from "./detect/errors.js";
+export { PlaybackGate } from "./detect/playbackGate.js";
+export type { PlaybackGateOptions } from "./detect/playbackGate.js";
 
 // Resolve
 export { toChordSymbol } from "./resolve/toChordSymbol.js";

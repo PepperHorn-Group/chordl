@@ -81,4 +81,9 @@ describe("ChordListener end-to-end on synthetic audio", () => {
     const { events } = await runListener(tone([60, 64], "piano"), SR);
     expect(events.map((e) => toChordSymbol(e.chord))).not.toContain("C");
   });
+
+  it("reports nothing while the app's own playback is sounding (suppressWhile, REVIEW I7)", async () => {
+    const { events } = await runListener(tone([60, 64, 67], "piano"), SR, { suppressWhile: () => true });
+    expect(events).toHaveLength(0);
+  });
 });
