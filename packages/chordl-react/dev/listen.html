@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>chordl-listen — expected-chord bench</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f6f5f2; color: #141210; font-family: Poppins, sans-serif; }
+      button, input, select, textarea { font: inherit; }
+
+      .listen-demo { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
+      .listen-demo-title { font-size: 26px; font-weight: 700; margin: 0; }
+      .listen-demo-subtitle { margin: 2px 0 16px; color: #5a5651; font-size: 14px; }
+      .listen-demo-warning { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #fff4d6; color: #6b4b00; font-size: 14px; }
+
+      .listen-card { background: #fff; border: 1.5px solid #e2dfd9; border-radius: 14px; padding: 14px 16px; }
+      .listen-card-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8a847c; margin: 0 0 8px; }
+      .listen-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 12px; }
+
+      .listen-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .listen-field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #6b655d; }
+      .listen-select, .listen-input { padding: 7px 10px; border: 1.5px solid #dcd9d3; border-radius: 10px; background: #fff; color: #141210; font-size: 15px; }
+      .listen-input { min-width: 140px; }
+      .listen-input--invalid { border-color: #d33; }
+      .listen-btn { padding: 8px 16px; border: 1.5px solid #dcd9d3; border-radius: 999px; background: #fff; color: #141210; font-weight: 600; font-size: 14px; cursor: pointer; }
+      .listen-btn:hover { border-color: #8a847c; }
+      .listen-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .listen-btn--primary { background: #141210; color: #fff; border-color: #141210; }
+      .listen-btn--danger { background: #c62828; color: #fff; border-color: #c62828; }
+      .listen-pill-group { display: inline-flex; background: #efede8; border-radius: 999px; padding: 3px; }
+      .listen-pill { padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font-size: 13px; color: #5a5651; }
+      .listen-pill[data-active="true"] { background: #fff; color: #141210; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+      .listen-expected { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
+      .listen-expected-symbol { font-size: 40px; font-weight: 700; line-height: 1; }
+      .listen-expected-tones { font-size: 15px; color: #5a5651; }
+      .listen-keyboard { margin-top: 8px; overflow-x: auto; }
+      .listen-keyboard-inner { min-width: 640px; }
+      .listen-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #5a5651; margin-top: 6px; }
+      .listen-legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+      .listen-banner { margin-top: 12px; padding: 14px 18px; border-radius: 14px; background: #1b8a3a; color: #fff; font-size: 20px; font-weight: 600; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+      .listen-banner-detail { font-size: 14px; font-weight: 500; opacity: 0.9; }
+
+      .listen-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #efede8; }
+      .listen-status--matched { background: #d6f2de; color: #126b2c; }
+      .listen-status--partial { background: #fff1c9; color: #7a5600; }
+      .listen-status--mismatch { background: #fde0e0; color: #9b1c1c; }
+      .listen-status--denied, .listen-status--error { background: #fde0e0; color: #9b1c1c; }
+      .listen-big-confidence { font-size: 56px; font-weight: 700; line-height: 1; margin: 6px 0; }
+      .listen-muted { color: #8a847c; font-size: 13px; }
+      .listen-kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 14px; }
+      .listen-kv dt { color: #8a847c; }
+      .listen-kv dd { margin: 0; font-weight: 500; }
+
+      .listen-bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #efede8; }
+      .listen-bar-block { background: #3b6fd8; }
+      .listen-bar-broken { background: #e39b2d; }
+      .listen-meter { position: relative; height: 14px; border-radius: 7px; background: #efede8; overflow: hidden; }
+      .listen-meter-fill { height: 100%; background: linear-gradient(90deg, #4caf50, #cddc39 70%, #f44336); transition: width 60ms linear; }
+      .listen-meter-floor { position: absolute; top: 0; bottom: 0; width: 2px; background: #141210; opacity: 0.5; }
+
+      .listen-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .listen-chip { padding: 2px 9px; border-radius: 999px; background: #efede8; font-size: 13px; font-weight: 500; }
+      .listen-chip--chord { background: #d6f2de; color: #126b2c; }
+      .listen-chip--extra { background: #fde0e0; color: #9b1c1c; }
+      .listen-chip--missing { background: #e3ecfb; color: #234c99; }
+      .listen-messages { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #5a5651; }
+
+      .listen-log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .listen-log-table th, .listen-log-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #efede8; white-space: nowrap; }
+      .listen-log-table th { color: #8a847c; font-weight: 500; }
+      .listen-log-scroll { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+
+      .listen-debug { margin-top: 12px; }
+      .listen-debug > summary { cursor: pointer; font-weight: 600; }
+      .listen-slider { display: grid; grid-template-columns: 150px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; }
+      .listen-json { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: #1d1b19; color: #e8e4dc; padding: 10px; border-radius: 10px; max-height: 480px; overflow: auto; white-space: pre; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./listen.tsx"></script>
+  </body>
+</html>

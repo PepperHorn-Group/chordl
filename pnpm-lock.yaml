@@ -199,6 +199,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-basic-ssl':
+        specifier: ^2.3.0
+        version: 2.3.0(vite@6.4.1(@types/node@22.19.17)(tsx@4.21.0))
       '@vitejs/plugin-react':
         specifier: ^4.3.0
         version: 4.7.0(vite@6.4.1(@types/node@22.19.17)(tsx@4.21.0))
@@ -1073,6 +1076,12 @@ packages:
 
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
+
+  '@vitejs/plugin-basic-ssl@2.3.0':
+    resolution: {integrity: sha512-bdyo8rB3NnQbikdMpHaML9Z1OZPBu6fFOBo+OtxsBlvMJtysWskmBcnbIDhUqgC8tcxNv/a+BcV5U+2nQMm1OQ==}
+    engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
+    peerDependencies:
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
 
   '@vitejs/plugin-react@4.7.0':
     resolution: {integrity: sha512-gUu9hwfWvvEDBBmgtAowQCojwZmJ5mcLn3aufeCsitijs3+f2NsrPtlAWIR6OPiqljl96GVCUbLe0HyqIpVaoA==}
@@ -2779,6 +2788,10 @@ snapshots:
 
   '@types/trusted-types@2.0.7':
     optional: true
+
+  '@vitejs/plugin-basic-ssl@2.3.0(vite@6.4.1(@types/node@22.19.17)(tsx@4.21.0))':
+    dependencies:
+      vite: 6.4.1(@types/node@22.19.17)(tsx@4.21.0)
 
   '@vitejs/plugin-react@4.7.0(vite@6.4.1(@types/node@22.19.17)(tsx@4.21.0))':
     dependencies:
