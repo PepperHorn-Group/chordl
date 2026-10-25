@@ -22,6 +22,7 @@
 
 ### Changed
 
+- **chordl-cards: exploded voicing for every slash chord over a hands quality.** `explodedVoicing` / `handsWindow` (and so `requestFor(..., "keyboard-hands")`) voice X/B as the bass B, the 3rd of X (its sus tone on a sus chord) and the 5th of X, or its 7th instead (6th on a 6 chord). A bass that is one of those two gives its R.H. place to X's root (C/E: E | C G; Cmaj7/B: B | C E; Am7/G: G | A C), and the bass is spelled as written. A four-note upper chord over one of its own tones (C7/E, Am7/G) was refused before; all 2,184 catalogue slash chords over the 13 hands qualities now have the face (add9 and 9 still do not).
 - **The "Hide barre shapes" switch is gone, replaced by the level control.** The one-off barre filter documented under the 2026-09-01 release no longer exists as a control; its job — offering an easier alternative shape rather than showing nothing — is now done more generally by the Beginner/Emerging/Established level control above, which also covers position-on-the-neck, not just barres.
 
 ## 2026-10-23 — chordl-guitar 0.3.0, chordl-react 0.5.0, chordl-cards 0.1.0

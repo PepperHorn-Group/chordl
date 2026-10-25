@@ -4,7 +4,8 @@
  *
  * The right hand gets the two tones that say what KIND of chord it is - the
  * 3rd (or the sus tone) and the 5th, or the 3rd and the 6th/7th when the chord
- * has one. The root is the left hand's. Spelling comes from the chord
+ * has one. The root is the left hand's; over a slash bass the L.H. plays the
+ * bass and the R.H. keeps the same pair (see `explodedVoicing`). Spelling comes from the chord
  * catalogue (./catalogue.ts), the same authority `chordNotes` in ./faces.ts
  * uses, so a card says "Bb" where a sharp-only table would say "A#".
  *
@@ -74,11 +75,13 @@ function pcOf(name: string): number {
  * table above (9ths, power chords, add chords, unparseable input) - and for a
  * quality chordl-core cannot spell, rather than inventing a spelling here.
  *
- * Over a slash bass that is a chord tone of a triad, the R.H. takes the two
- * triad tones the bass is not. On a quality with four tones (6ths, 7ths) a
- * chord-tone bass is not offered: the R.H. pair would drop the 6th/7th or the
- * root and so rename the chord (C7/E would print as C/E). Over a foreign bass
- * any quality keeps its normal pair and the bass is spelled as written.
+ * A slash chord X/B keeps X's R.H. pair over the written bass: the bass B in
+ * the L.H., the 3rd of X (its sus tone on a sus chord) and the 5th of X, or
+ * X's 7th instead of the 5th when X has one (the 6th on a 6 chord, as the
+ * plain 6 chord's card shows it). When the bass is one of those two tones it
+ * gives its R.H. place to X's root, so nothing is doubled and X stays named:
+ * C/E is E | C G, D/F# is F# | A D, Cmaj7/B is B | C E, Am7/G is G | A C.
+ * The bass is spelled as written (Caug/Ab prints Ab, not G#).
  */
 export function explodedVoicing(chord: string): ExplodedVoicing | undefined {
   const m = CHORD.exec(chord);
@@ -98,15 +101,11 @@ export function explodedVoicing(chord: string): ExplodedVoicing | undefined {
   if (spelled.length !== q.intervals.length) return undefined;
 
   const tones = spelled.map((name) => ({ name, pc: pcOf(name) }));
-  const bassPc = slash ? pcOf(slash) : tones[0].pc;
-  const bassIdx = tones.findIndex((t) => t.pc === bassPc);
-  const bass = bassIdx >= 0 ? tones[bassIdx] : { name: slash, pc: bassPc };
-
-  // Only triads take a chord-tone slash bass; see the docstring.
-  if (slash && bassIdx >= 0 && q.intervals.length === 4) return undefined;
-  const rhTones = !slash || bassIdx < 0
-    ? q.rh.map((i) => tones[i])
-    : [0, 1, 2].filter((i) => i !== bassIdx).map((i) => tones[i]);
+  const bass = slash ? { name: slash, pc: pcOf(slash) } : tones[0];
+  // A slash bass on the root itself is not a slash chord the catalogue has;
+  // the R.H. would have nothing to give the doubled tone's place to.
+  if (slash && bass.pc === tones[0].pc) return undefined;
+  const rhTones = q.rh.map((i) => (tones[i].pc === bass.pc ? tones[0] : tones[i]));
 
   const rh = rhTones
     .map((t) => {
