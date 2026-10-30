@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-10-31 — chordl-cards (unreleased)
+
+- **Spelling:** `displayNoteName(chordId, pitchClass)` shows a strict catalogue note with
+  house spelling: double accidentals simplified, and a dim7's top note as root + major 6th.
+
 ## 2026-10-30 — chordl-voicing 0.1.0
 
 New package `@pepperhorn/chordl-voicing`, first release. No other package changes.
