@@ -7,7 +7,7 @@
   "LEDGER_REL": "wip/LEDGER.md",
   "MAIN_BRANCH": "main",
   "VERIFY_CMD": "pnpm build && pnpm lint && pnpm test:run && pnpm --filter @pepperhorn/chordl-react build:site",
-  "WORKTREE_SETUP": "pnpm install --frozen-lockfile && pnpm build && cp \"$(git worktree list | head -1 | cut -d' ' -f1)/.env\" .env  # packages resolve each other from dist, so build before lint/test; .env comes only from the main checkout; T3 project setup does not copy it",
+  "WORKTREE_SETUP": "pnpm install --frozen-lockfile && pnpm build",
   "PORT_BASE": "5200",
   "REMOTE": "origin",
   "MERGE": "merge",
@@ -333,7 +333,9 @@
       }
     }
   },
-  "REQUIRED_CHECKS": null,
+  "REQUIRED_CHECKS": [
+    "lint, test, build"
+  ],
   "SPEC_PROVIDER": "claudeAgent",
   "SPEC_MODEL": "latest:opus",
   "SPEC_OPTIONS": "{\"effort\":\"high\"}",
@@ -358,5 +360,7 @@
   "REVIEW_COST_NOTED": {
     "REVIEW_MODEL": "claude-opus-5-6"
   },
-  "SWARM_MAX": 4
+  "SWARM_MAX": 4,
+  "MERGE_DEPLOYS": "yes",
+  "VERIFY_CONFIRMED": "pnpm build && pnpm lint && pnpm test:run && pnpm --filter @pepperhorn/chordl-react build:site"
 }
