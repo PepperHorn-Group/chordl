@@ -36,3 +36,5 @@ pnpm build && pnpm lint && pnpm test:run && pnpm --filter @pepperhorn/chordl-rea
 ```
 
 ## Receiver ack
+
+I’ll audit the workspace and nearby consumers for reads of the root npm lockfile before deleting it, pin pnpm 10.33.0 without changing resolutions, and update the active workspace commands. I’ll preserve the published-package install examples and release workflow, verify in the isolated worktree, and return a draft PR against main. The supplied checkout starts at 2f47b83, which includes this handoff.

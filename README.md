@@ -770,17 +770,21 @@ Vite production build. CI runs this check too.
 
 ## Development
 
+Use pnpm 10.33.0, as pinned in the root `package.json`. Build the workspace before running tests so sibling packages can resolve each other's `dist` files.
+
 ```bash
-npm install          # Install all workspace dependencies
-npm run dev          # Start Vite dev playground (http://localhost:5173)
-npm run build        # Build both packages
-npm test             # Run all tests (watch mode)
+pnpm install --frozen-lockfile
+pnpm build
+pnpm dev             # Start the Vite playground (http://localhost:5173)
 ```
 
-Run tests once (CI):
+Run the workspace tests once, or target a package from the repository root.
+
 ```bash
-npm run test -w @pepperhorn/chordl-voicings -- --run
-npm run test -w @pepperhorn/chordl-react -- --run
+pnpm test:run
+pnpm --filter @pepperhorn/chordl-voicings test:run
+pnpm --filter @pepperhorn/chordl-react test:run
+pnpm --filter @pepperhorn/chordl-react test  # Watch React package tests
 ```
 
 ## Releasing

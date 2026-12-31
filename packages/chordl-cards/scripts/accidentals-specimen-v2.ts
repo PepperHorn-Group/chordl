@@ -5,8 +5,9 @@
 // symbols at 38 / 26 / 18 (600). Writes review/accidentals-specimen-v2.html,
 // and the .png with --png (Playwright resolved from --playwright <dir>).
 //
-//   npx tsx scripts/accidentals-specimen-v2.ts --fonts ../../../chordcards/assets/fonts \
-//     --png --playwright ../../../chordcards
+// From packages/chordl-cards:
+//   pnpm dlx tsx@4.21.0 scripts/accidentals-specimen-v2.ts --fonts /path/to/fonts \
+//     --png --playwright /path/to/playwright-project
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";

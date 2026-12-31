@@ -22,14 +22,14 @@ chordl — a React project (details to be filled in once the codebase is initial
 
 ## Commands
 
-pnpm workspace (`packageManager: pnpm@10.32.1`); packages live in `packages/`. Packages resolve each other from `dist`, so build before lint or test.
+pnpm workspace (`packageManager: pnpm@10.33.0`). Packages live in `packages/` and resolve each other from `dist`, so build before lint or test.
 
 - **Install dependencies**: `pnpm install --frozen-lockfile`
 - **Build**: `pnpm build`
 - **Lint (type-check)**: `pnpm lint`
 - **Test (once)**: `pnpm test:run` (`pnpm test` starts vitest in watch mode)
 - **One package**: `pnpm --filter <package-name> <script>`
-- **Single test file**: `cd packages/<pkg> && npx vitest run test/<file>` (filter by name with `-t "test name"`)
+- **Single test file**: `pnpm --filter <package-name> test:run test/<file>` (filter by name with `-t "test name"`)
 - **Full verify**: `pnpm build && pnpm lint && pnpm test:run && pnpm --filter @pepperhorn/chordl-react build:site`
 
 ## Workflow
