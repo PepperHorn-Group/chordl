@@ -54,7 +54,7 @@ When anyone says **"hand over"**, **"handover"**, **"hand off"**, **"handoff"** 
 - **Code reaches `main` only through a PR**: implementer opens it → reviewer reviews it → lead merges it.
 - Implementers push only their own branch (`git push -u origin orch/K-<slug>`) and open a **draft PR** against `main`, or the PR base their handoff names. Never merge, push to `main`, rebase someone else's branch, or close someone else's PR or issue.
 - All agents share one GitHub account, which can't approve its own PRs. Reviewers post `gh pr review --comment` that starts `Verdict: approve` or `Verdict: changes-requested`. A `blocker` finding stops the merge. A `cleanup` or `note` doesn't.
-- Worktrees don't get untracked files such as `.env`. The setup is: `pnpm install --frozen-lockfile && pnpm build && cp "$(git worktree list | head -1 | cut -d' ' -f1)/.env" .env  # packages resolve each other from dist, so build before lint/test; .env comes only from the main checkout; T3 project setup does not copy it`.
+- Worktrees don't get untracked files such as `.env`. The setup is: `pnpm install --frozen-lockfile && pnpm build`.
 - Dev servers use the port from the handoff (`5200 + NNNN*10 + N`, N = 0 for a single-task item), always with `--host 0.0.0.0`.
 
 ## 5. Ledger
