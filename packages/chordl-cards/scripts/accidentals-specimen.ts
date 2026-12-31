@@ -1,11 +1,11 @@
 // Specimen sheet for the accidental glyphs: each card role's size and weight,
 // the glyphs beside Poppins letters, and the same strings in plain ASCII ("b",
 // "#") for comparison. Writes review/accidentals-specimen.html; pass --png to
-// rasterise it through Playwright (resolved from --playwright <dir>, e.g. a
-// chordcards checkout, since this package does not depend on it).
+// rasterise it through Playwright (resolved from --playwright <dir>).
 //
-//   npx tsx scripts/accidentals-specimen.ts --fonts ../../../chordcards/assets/fonts \
-//     --png --playwright ../../../chordcards
+// From packages/chordl-cards:
+//   pnpm dlx tsx@4.21.0 scripts/accidentals-specimen.ts --fonts /path/to/fonts \
+//     --png --playwright /path/to/playwright-project
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
