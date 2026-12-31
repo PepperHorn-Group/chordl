@@ -7,12 +7,13 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0061  (0001–0024 were used before the ledger existed; see orch/0024-* branches; 0027–0031, 0033–0037 also come from the crf-transcribe lead's ledger (/home/shaun/trans); 0037 merged as #105)
+Next ID: 0062  (0001–0024 were used before the ledger existed; see orch/0024-* branches; 0027–0031, 0033–0037 also come from the crf-transcribe lead's ledger (/home/shaun/trans); 0037 merged as #105)
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0061 | [quick] Remove legacy npm lockfile and pin pnpm 10.33.0 | dispatched | lead: delegate | gated | codex/gpt-6.2-sol | orch/0061-pnpm-cleanup | — | created by T3 | — | — | — | [dispatch](../handoffs/2026-12-31-0061-pnpm-cleanup--lead-to-codex.md) | 2026-12-31 |
 | 0057 | Voicing editor package r2: KeyboardSpeller (text speller, no boards) + FrettedEditor (frames port + tappable diagram) + requestForVoicing / alternativesFor / levelOf (crf-staff 0030 t1; replaces 0056) | dispatched | child thread mcp:launch:804272e2… (crf-staff lead) | gated | codex/gpt-6.1-sol | orch/0057-voicing-editor | — | — | — | crf-staff spec 0030 r2 | crf-staff plan 0030 r2 t1 | [dispatch](../handoffs/2026-11-19-0057-voicing-editor--lead-to-codex.md) | 2026-11-19 |
 | 0053 | [external] crf-chords: upgrade to chordl core 0.6.3 / react 0.5.3 and adapt (SSR guitar placeholder, readiness waits, parser strictness) | proposed | human: hand the handoff to the crf-chords lead (core 0.6.3 + react 0.5.3 published 2026-11-10) | gated | — | | | | | | | [chordl→chords](../handoffs/2026-11-10-adhoc-chordl-upgrade--chordl-lead-to-chords-lead.md) | 2026-11-10 |
 | 0047 | [external] becreative: PDF readiness must wait for `data-chordl-state="ready"` (needed before publishing chordl-board with 0045-t2) | proposed | human: becreative's lead to schedule (rule in 0045-t2 return handoff, "Downstream becreative readiness"); hold chordl-board publish until it lands | gated | — | | | | | [0045 spec](../specs/0045-load-on-demand.md) | | | 2026-11-10 |
@@ -100,6 +101,7 @@ Last health scan: 2026-11-09
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+- 2026-12-31 0061 proposed→dispatched — pnpm cleanup batch
 - 2026-12-12 0058 ready→merged→closed — #126 @11c2dee (human approved), pinned to 732a1a8; verify on main passes (3047 tests, site build). npm publish of react 0.6.0 / board 0.3.0 not done
 - 2026-12-12 0058 in-review→ready — r2 (claude-opus-5-5) approve @732a1a8 (review 6310658849), CI green, CLEAN; public API → human. Non-blocking: title shrink-to-fit untested; hidden horizontal frame uses fixed tuning-column width
 - 2026-12-12 0058 changes-requested→in-review — r2 @732a1a8: system-ui title, tuning 13px vs 11px numerals, shared grid geometry (tops/widths equal across G/B/C/Cm), reserved X/O row, r1 nits; 3047 tests; main merged in. Review r2 → claude-opus-5-5
