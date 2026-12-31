@@ -8,7 +8,7 @@
 - **Base commit:** 3e0cff1 · **PR base:** main
 - **Lead thread:** mcp:launch:9f4728f1c6906eab367d6d23c84e9e44d3fd4de331ec4a479eb3eeb9587d1a1d
 - **Bulletin:** `docs/handoffs/0061-notes.md` on main
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 

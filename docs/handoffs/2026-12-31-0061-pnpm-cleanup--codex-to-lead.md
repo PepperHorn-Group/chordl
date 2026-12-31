@@ -6,11 +6,12 @@
 - **Branch:** `orch/0061-pnpm-cleanup`
 - **Worktree:** T3 isolated checkout
 - **PR base:** `main`
+- **Status:** closed
 
 ## Return
 
 - **Outcome:** done
-- **PR:** Draft from `orch/0061-pnpm-cleanup` against `main`
+- **PR:** [#129](https://github.com/PepperHorn-Group/chordl/pull/129), merged as `27bb26b`
 - **Commits:** `2f47b83..05278174f3175bc7b5e43b2c4000fddd0aa7aa22`, followed by this handoff
 - **Self-check:** 1 found and fixed. The README retains a working watch-mode example.
 - **What changed:** Deleted the stale root npm lockfile, pinned pnpm 10.33.0, and updated the workspace and specimen commands.
